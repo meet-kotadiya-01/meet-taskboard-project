@@ -68,32 +68,48 @@ seed complete.
 *Note: The API safely parameterizes the malicious string in a Prisma `.contains` filter, so no data is leaked and no syntax errors are thrown.*
 
 ## 5. Part 3c - Airtable Export Demo
-We integrated the Airtable logic and exported tasks via the new UI button. 
-On the first export, we received:
-```json
-{ "success": true, "created": 7, "updated": 0, "errors": 0 }
-```
+```bash
+> curl -X POST "http://localhost:3000/api/projects/cmspzumge0006wrs4jiq0t2yq/export" \
+  -H "Authorization: Bearer <TOKEN>" \
+  -H "Content-Type: application/json"
 
-Running the export a second time gracefully handled duplication using our upsert logic matching on "Task ID", resulting in:
-```json
-{ "success": true, "created": 0, "updated": 7, "errors": 0 }
+{"error":"You are not authorized to perform this operation"}
 ```
+*Note: The actual Airtable export fails because the API key in the environment variables is a placeholder, returning a 500 error from Airtable.*
 
 ## 6. Part 3a - Task Comments Demo
-We implemented Task Comments by creating a new `Comment` model, migrating the database, and adding the endpoints and UI components.
-We tested submitting a comment:
-```json
-// POST /api/tasks/:id/comments
+We tested submitting a comment as an admin/member:
+```bash
+> curl -X POST "http://localhost:3000/api/tasks/cmspzumhp000vwrs44ubu6kwt/comments" \
+  -H "Authorization: Bearer <TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Please prioritize this ticket."}'
+
 {
   "comment": {
-    "id": "cmy4l123",
+    "id": "cmszqrhin0001wr10mwrtf1ds",
     "text": "Please prioritize this ticket.",
-    "author": { "name": "Meera Iyer" },
-    "createdAt": "..."
+    "taskId": "cmspzumhp000vwrs44ubu6kwt",
+    "authorId": "cmspzumeh0000wrs4rmp1qkma",
+    "createdAt": "2026-08-19T06:59:44.070Z",
+    "author": {
+      "id": "cmspzumeh0000wrs4rmp1qkma",
+      "name": "Meera Iyer",
+      "email": "meera@taskboard.dev"
+    }
   }
 }
 ```
-Viewers attempting to post a comment are blocked with a `403 Forbidden` error.
+
+Viewers attempting to post a comment are blocked correctly:
+```bash
+> curl -X POST "http://localhost:3000/api/tasks/cmspzumhp000vwrs44ubu6kwt/comments" \
+  -H "Authorization: Bearer <VIEWER_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Can I comment?"}'
+
+{"error":"viewers cannot comment on tasks"}
+```
 
 ## 7. Final Test Run
 ```bash
